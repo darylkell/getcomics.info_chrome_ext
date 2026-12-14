@@ -1,15 +1,17 @@
 /**
  * @file opentab.js
- * @description Ensures the extension interface (popup.html) opens in a full browser tab 
- * rather than a small popup window. If the tab already exists, it switches focus to it.
+ * @description Opens the extension interface (popup.html) in a full browser tab,
+ * or focuses the existing tab and its window if already open.
  */
-chrome.tabs.query({ url: chrome.runtime.getURL("popup.html") }, (tabs) => {
+const targetUrl = chrome.runtime.getURL("popup.html");
+
+chrome.tabs.query({ url: targetUrl }, (tabs) => {
     if (tabs.length > 0) {
-        chrome.tabs.update(tabs[0].id, { active: true });
-    } else {
-        chrome.tabs.create({
-            url: chrome.runtime.getURL("popup.html")
+        const existing = tabs[0];
+        chrome.windows.update(existing.windowId, { focused: true }, () => {
+            chrome.tabs.update(existing.id, { active: true }, () => window.close());
         });
+    } else {
+        chrome.tabs.create({ url: targetUrl }, () => window.close());
     }
 });
-window.close();
